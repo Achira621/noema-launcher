@@ -1,0 +1,1 @@
+# NOEMA Launcher ProGuard rules
