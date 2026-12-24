@@ -11,8 +11,8 @@ android {
         applicationId = "com.noema.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = (System.getenv("NOEMA_VERSION_CODE") ?: "2").toInt()
+        versionName = System.getenv("NOEMA_VERSION_NAME") ?: "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -20,9 +20,25 @@ android {
         }
     }
 
+    signingConfigs {
+        val keystorePath = System.getenv("NOEMA_KEYSTORE_PATH")
+        if (!keystorePath.isNullOrBlank()) {
+            create("persistent") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("NOEMA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("NOEMA_KEY_ALIAS")
+                keyPassword = System.getenv("NOEMA_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Always sign with a persistent keystore when provided so Android allows
+            // in-place updates without requiring an uninstall/reinstall.
+            signingConfig = signingConfigs.findByName("persistent")
+                ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

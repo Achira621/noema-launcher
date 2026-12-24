@@ -24,6 +24,20 @@ Every navigation transition shifts the interface topology, app coordinates, and 
 - **Field Mode** journal for real-world Observe → Think → Predict practice (+1 AP).
 - Three difficulty tiers: **Tier 1 Intentional**, **Tier 2 Tactician**, **Tier 3 Zero Autopilot** (hidden labels).
 
+## Download & In-Place Updates
+
+Download the latest APK directly from the [GitHub Releases](https://github.com/Achira621/noema-launcher/releases/latest) page.
+
+To ensure Android **updates the app in-place** (keeping your Focus AP, calibration score, history, and category overrides without uninstalling):
+- Every release keeps the same `applicationId` (`com.noema.launcher`).
+- `versionCode` strictly increases on each release.
+- Releases are signed with the same persistent keystore (configured in `app/build.gradle.kts` via `NOEMA_KEYSTORE_*` environment variables / GitHub Actions Secrets: `NOEMA_KEYSTORE_BASE64`, `NOEMA_KEYSTORE_PASSWORD`, `NOEMA_KEY_ALIAS`, `NOEMA_KEY_PASSWORD`).
+
+To publish a new release automatically via GitHub Actions:
+```bash
+git tag v0.3.0 && git push --tags
+```
+
 ## Build & Test
 
 ```bash

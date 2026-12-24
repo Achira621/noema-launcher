@@ -1,0 +1,63 @@
+name: Build & Publish APK Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.8"
+
+      - name: Decode persistent signing keystore (for in-place updates)
+        if: ${{ secrets.NOEMA_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NOEMA_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/noema-signing.jks"
+          echo "NOEMA_KEYSTORE_PATH=$RUNNER_TEMP/noema-signing.jks" >> "$GITHUB_ENV"
+
+      - name: Extract version metadata
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION_NAME="${TAG#v}"
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "NOEMA_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "NOEMA_VERSION_CODE=$((GITHUB_RUN_NUMBER + 10))" >> "$GITHUB_ENV"
+
+      - name: Run unit tests and build release APK
+        env:
+          NOEMA_KEYSTORE_PASSWORD: ${{ secrets.NOEMA_KEYSTORE_PASSWORD }}
+          NOEMA_KEY_ALIAS: ${{ secrets.NOEMA_KEY_ALIAS }}
+          NOEMA_KEY_PASSWORD: ${{ secrets.NOEMA_KEY_PASSWORD }}
+        run: |
+          gradle testDebugUnitTest assembleRelease --no-daemon
+
+      - name: Rename APK for direct download
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "noema-launcher-v${{ steps.version.outputs.name }}.apk"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: noema-launcher-v${{ steps.version.outputs.name }}.apk
+          generate_release_notes: true
+          make_latest: "true"
