@@ -59,6 +59,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          name: "NOEMA Launcher (Latest Build)"
           files: noema-launcher-v${{ steps.version.outputs.name }}.apk
           generate_release_notes: true
           make_latest: "true"
