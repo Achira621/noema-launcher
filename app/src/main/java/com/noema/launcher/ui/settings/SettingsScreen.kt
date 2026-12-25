@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +33,8 @@ import com.noema.launcher.ui.theme.NoemaColors
 fun SettingsScreen(
     currentTier: DifficultyTier,
     apps: List<LauncherApp>,
+    isDefaultLauncher: Boolean,
+    onSetDefaultLauncher: () -> Unit,
     hasUsagePermission: Boolean,
     onOpenUsageSettings: () -> Unit,
     onSelectTier: (DifficultyTier) -> Unit,
@@ -42,6 +46,8 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(NoemaColors.Background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -86,6 +92,15 @@ fun SettingsScreen(
 
         OutlinedButton(onClick = onResetBudget, modifier = Modifier.fillMaxWidth()) {
             Text("REFILL FOCUS BUDGET (AP)", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = NoemaColors.PredictEmerald)
+        }
+
+        OutlinedButton(onClick = onSetDefaultLauncher, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = if (isDefaultLauncher) "DEFAULT HOME LAUNCHER: ACTIVE" else "SET NOEMA AS DEFAULT HOME LAUNCHER",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                color = if (isDefaultLauncher) NoemaColors.PredictEmerald else NoemaColors.ObserveAmber
+            )
         }
 
         OutlinedButton(onClick = onOpenUsageSettings, modifier = Modifier.fillMaxWidth()) {

@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -83,6 +85,7 @@ fun GateScreen(
     var observeFeedback by remember { mutableStateOf<String?>(null) }
     var thinkFeedback by remember { mutableStateOf<String?>(null) }
     var thinkCorrectFirstTry by remember { mutableStateOf(true) }
+    var thinkSolved by remember { mutableStateOf(false) }
     var objective by remember { mutableStateOf("") }
     var predictedMinutes by remember { mutableIntStateOf(5) }
 
@@ -92,6 +95,8 @@ fun GateScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(NoemaColors.Background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(scroll)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -215,14 +220,20 @@ fun GateScreen(
                     GateStep.THINK -> ThinkStepContent(
                         challenge = thinkChallenge,
                         feedback = thinkFeedback,
+                        isSolved = thinkSolved,
                         onSelectOption = { idx ->
+                            if (thinkSolved) return@ThinkStepContent
                             if (idx == thinkChallenge.correctIndex) {
-                                thinkFeedback = null
-                                step = GateStep.PREDICT
+                                thinkSolved = true
+                                thinkFeedback = thinkChallenge.explanation
                             } else {
                                 thinkCorrectFirstTry = false
-                                thinkFeedback = "Re-check the rule. ${thinkChallenge.explanation}"
+                                thinkFeedback = "Re-check the tell. ${thinkChallenge.explanation}"
                             }
+                        },
+                        onContinue = {
+                            thinkFeedback = null
+                            step = GateStep.PREDICT
                         }
                     )
 
@@ -329,7 +340,9 @@ private fun ObserveStepContent(
 private fun ThinkStepContent(
     challenge: ThinkChallenge,
     feedback: String?,
-    onSelectOption: (Int) -> Unit
+    isSolved: Boolean,
+    onSelectOption: (Int) -> Unit,
+    onContinue: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -342,33 +355,84 @@ private fun ThinkStepContent(
         Text(
             text = challenge.prompt,
             color = NoemaColors.TextPrimary,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
             fontFamily = FontFamily.Monospace,
-            lineHeight = 22.sp
+            lineHeight = 21.sp
         )
         Spacer(modifier = Modifier.height(4.dp))
         challenge.options.forEachIndexed { idx, option ->
+            val isCorrectOption = isSolved && idx == challenge.correctIndex
+            val borderColor = if (isCorrectOption) NoemaColors.PredictEmerald else NoemaColors.Border
+            val bgColor = if (isCorrectOption) NoemaColors.PredictEmerald.copy(alpha = 0.14f) else NoemaColors.SurfaceElevated
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(6.dp))
-                    .background(NoemaColors.SurfaceElevated)
-                    .border(1.dp, NoemaColors.Border, RoundedCornerShape(6.dp))
-                    .clickable { onSelectOption(idx) }
-                    .padding(vertical = 12.dp, horizontal = 16.dp)
+                    .background(bgColor)
+                    .border(1.dp, borderColor, RoundedCornerShape(6.dp))
+                    .clickable(enabled = !isSolved) { onSelectOption(idx) }
+                    .padding(vertical = 12.dp, horizontal = 14.dp)
             ) {
                 Text(
                     text = "${'A' + idx}.\n$option".takeIf { option.contains('\n') } ?: "${'A' + idx}.  $option",
-                    color = NoemaColors.TextPrimary,
-                    fontSize = 14.sp,
+                    color = if (isCorrectOption) NoemaColors.PredictEmerald else NoemaColors.TextPrimary,
+                    fontSize = 13.sp,
                     fontFamily = FontFamily.Monospace,
-                    lineHeight = 20.sp
+                    lineHeight = 19.sp
                 )
             }
         }
         if (feedback != null) {
-            Text(text = feedback, color = NoemaColors.AlertRose, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(
+                        if (isSolved) NoemaColors.PredictEmerald.copy(alpha = 0.10f)
+                        else NoemaColors.AlertRose.copy(alpha = 0.10f)
+                    )
+                    .border(
+                        1.dp,
+                        if (isSolved) NoemaColors.PredictEmerald else NoemaColors.AlertRose,
+                        RoundedCornerShape(6.dp)
+                    )
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = if (isSolved) "THE READ" else "RE-EVALUATE",
+                    color = if (isSolved) NoemaColors.PredictEmerald else NoemaColors.AlertRose,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = feedback,
+                    color = NoemaColors.TextPrimary,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        }
+        if (isSolved) {
+            Button(
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = NoemaColors.PredictEmerald,
+                    contentColor = NoemaColors.Background
+                )
+            ) {
+                Text(
+                    text = "CONTINUE TO PREDICT →",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+            }
         }
     }
 }

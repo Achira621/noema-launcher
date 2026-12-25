@@ -20,11 +20,13 @@ object ThinkEngine {
         val effectiveLevel = (difficultyLevel + if (calibrationScore >= 80) 1 else 0).coerceIn(1, 4)
         val random = Random(seed.toLong() * 131L + effectiveLevel * 17L)
 
-        return when (random.nextInt(4)) {
-            0 -> buildSequenceChallenge(random, effectiveLevel)
-            1 -> buildAlternatingDeltaChallenge(random, effectiveLevel)
-            2 -> buildConstraintChallenge(random, effectiveLevel)
-            else -> buildSpatialRotationChallenge(random, effectiveLevel)
+        // Prioritize Patrick Jane-style situational reading & deduction (60%)
+        // mixed with spatial rotation (20%) and analytical patterns/constraints (20%).
+        return when (random.nextInt(10)) {
+            in 0..5 -> DeductionCaseEngine.generate(seed)
+            6, 7 -> buildSpatialRotationChallenge(random, effectiveLevel)
+            8 -> buildAlternatingDeltaChallenge(random, effectiveLevel)
+            else -> buildConstraintChallenge(random, effectiveLevel)
         }
     }
 

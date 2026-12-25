@@ -11,8 +11,8 @@ android {
         applicationId = "com.noema.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = (System.getenv("NOEMA_VERSION_CODE") ?: "2").toInt()
-        versionName = System.getenv("NOEMA_VERSION_NAME") ?: "0.2.0"
+        versionCode = (System.getenv("NOEMA_VERSION_CODE") ?: "3").toInt()
+        versionName = System.getenv("NOEMA_VERSION_NAME") ?: "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

@@ -128,9 +128,23 @@ class ObserveThinkPredictTest {
 
     @Test
     fun thinkEngineIncludesSpatialRotationPuzzles() {
-        val categories = (1..40).map { seed ->
+        val categories = (1..60).map { seed ->
             ThinkEngine.generate(seed = seed, difficultyLevel = 3, calibrationScore = 80).categoryTag
         }.toSet()
         assertTrue("SPATIAL ROTATION" in categories)
+        assertTrue(categories.any { it.startsWith("READ // ") })
+    }
+
+    @Test
+    fun deductionCaseEngineProducesValidReads() {
+        for (seed in 0..20) {
+            val read = DeductionCaseEngine.generate(seed)
+            assertTrue(read.categoryTag.startsWith("READ // "))
+            assertEquals(4, read.options.size)
+            assertEquals(4, read.options.toSet().size)
+            assertTrue(read.correctIndex in 0..3)
+            assertTrue(read.prompt.length > 40)
+            assertTrue(read.explanation.length > 30)
+        }
     }
 }

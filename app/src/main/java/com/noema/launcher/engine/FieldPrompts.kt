@@ -3,40 +3,40 @@ package com.noema.launcher.engine
 import com.noema.launcher.data.FieldPrompt
 
 /**
- * Real-world transfer prompts that train the Observe -> Think -> Predict
- * loop away from the screen.
+ * Real-world transfer prompts modeled on Patrick Jane-style observation:
+ * notice baselines, spot anomalies, read incentives, and predict outcomes offline.
  */
 object FieldPrompts {
     val all: List<FieldPrompt> = listOf(
         FieldPrompt(
-            id = "env_temp",
-            observeTask = "Notice the light, wind, and air around you without checking any app.",
-            thinkTask = "Compare it to yesterday at the same hour. What changed most?",
-            predictTask = "Predict the exact temperature (°C) before opening Weather."
+            id = "baseline_read",
+            observeTask = "Pick the nearest person or room detail and note its normal baseline (posture, tone, clutter, light).",
+            thinkTask = "Spot ONE subtle detail that breaks that baseline. What caused it?",
+            predictTask = "Predict what that person will do next (or what happened here in the last 10 min)."
         ),
         FieldPrompt(
-            id = "room_scan",
-            observeTask = "Scan the room for 10 seconds and spot 3 details you normally ignore.",
-            thinkTask = "Which detail shows the most recent human activity and why?",
-            predictTask = "Predict which object in sight you will touch next."
+            id = "omission_scan",
+            observeTask = "Think of the last message or conversation you had today.",
+            thinkTask = "What obvious detail was conspicuously left out or glossed over?",
+            predictTask = "Predict the hidden reason it wasn't mentioned — then verify later."
         ),
         FieldPrompt(
-            id = "message_timing",
-            observeTask = "Recall the last person you messaged and their usual schedule.",
-            thinkTask = "What are they likely doing right now?",
-            predictTask = "Predict how many minutes until they reply."
+            id = "hierarchy_read",
+            observeTask = "Watch a group interaction without speaking for 20 seconds.",
+            thinkTask = "Whose eyes do others check right after a joke, pause, or decision?",
+            predictTask = "Predict who holds the real influence on the next group choice."
         ),
         FieldPrompt(
-            id = "time_sense",
-            observeTask = "Look away from the screen and listen to ambient sounds.",
-            thinkTask = "Anchor yourself using the last known milestone in your day.",
-            predictTask = "Predict the current time to the nearest 5 minutes before checking."
+            id = "env_reverse",
+            observeTask = "Scan the space around you for wear, position, or temperature clues.",
+            thinkTask = "Reconstruct the last 2 actions someone took in this room before you arrived.",
+            predictTask = "Predict the exact temperature or time before checking any app."
         ),
         FieldPrompt(
-            id = "friction_audit",
-            observeTask = "Notice the exact impulse that made you pick up your phone just now.",
-            thinkTask = "Is this solving a real problem or escaping boredom/uncertainty?",
-            predictTask = "Predict how you will feel 10 minutes after closing this app."
+            id = "impulse_cold_read",
+            observeTask = "Treat yourself like a suspect: why did your hand reach for the phone just now?",
+            thinkTask = "Separate the stated excuse from the real emotional incentive.",
+            predictTask = "Predict whether you'll feel sharper or more drained 10 minutes from now."
         )
     )
 

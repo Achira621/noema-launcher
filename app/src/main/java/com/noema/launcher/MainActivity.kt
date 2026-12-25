@@ -1,7 +1,9 @@
 package com.noema.launcher
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -14,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.core.view.WindowCompat
 import com.noema.launcher.data.ActiveSession
 import com.noema.launcher.data.AppCategory
 import com.noema.launcher.data.AppRepository
@@ -26,6 +29,7 @@ import com.noema.launcher.engine.FieldPrompts
 import com.noema.launcher.engine.LayoutMutationEngine
 import com.noema.launcher.engine.PredictEngine
 import com.noema.launcher.engine.ThinkEngine
+import com.noema.launcher.platform.LauncherRoleHelper
 import com.noema.launcher.platform.UsageMonitor
 import com.noema.launcher.ui.field.FieldScreen
 import com.noema.launcher.ui.gate.GateScreen
@@ -43,21 +47,44 @@ class MainActivity : ComponentActivity() {
     private lateinit var appRepo: AppRepository
     private lateinit var usageMonitor: UsageMonitor
 
+    private var isDefaultLauncherState = mutableStateOf(false)
+    private var resumeTick = mutableStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         store = LauncherStore(this)
         appRepo = AppRepository(this)
         usageMonitor = UsageMonitor(this)
+        isDefaultLauncherState.value = LauncherRoleHelper.isDefaultLauncher(this)
 
         setContent {
             NoemaTheme {
                 NoemaLauncherRoot(
                     store = store,
                     appRepo = appRepo,
-                    usageMonitor = usageMonitor
+                    usageMonitor = usageMonitor,
+                    isDefaultLauncher = isDefaultLauncherState.value,
+                    resumeTick = resumeTick.value,
+                    onRequestDefaultLauncher = {
+                        LauncherRoleHelper.requestDefaultLauncher(this)
+                    }
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isDefaultLauncherState.value = LauncherRoleHelper.isDefaultLauncher(this)
+        resumeTick.value += 1
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        isDefaultLauncherState.value = LauncherRoleHelper.isDefaultLauncher(this)
+        resumeTick.value += 1
     }
 }
 
@@ -65,7 +92,10 @@ class MainActivity : ComponentActivity() {
 private fun NoemaLauncherRoot(
     store: LauncherStore,
     appRepo: AppRepository,
-    usageMonitor: UsageMonitor
+    usageMonitor: UsageMonitor,
+    isDefaultLauncher: Boolean,
+    resumeTick: Int,
+    onRequestDefaultLauncher: () -> Unit
 ) {
     var state by remember { mutableStateOf(store.load()) }
     var route by remember { mutableStateOf(LauncherRoute.HOME) }
@@ -86,7 +116,15 @@ private fun NoemaLauncherRoot(
         route = target
     }
 
-    val installedApps = remember(state.categoryOverrides) {
+    // Real Android launchers never exit when pressing Back on the home screen.
+    BackHandler {
+        if (route != LauncherRoute.HOME) {
+            pendingApp = null
+            navigateTo(LauncherRoute.HOME)
+        }
+    }
+
+    val installedApps = remember(state.categoryOverrides, resumeTick) {
         appRepo.loadLaunchableApps(state.categoryOverrides)
     }
     val driftedApps = remember(installedApps, state.sessionSeed) {
@@ -106,6 +144,8 @@ private fun NoemaLauncherRoot(
                 state = state,
                 driftedApps = driftedApps,
                 lastFeedback = lastFeedback,
+                isDefaultLauncher = isDefaultLauncher,
+                onSetDefaultLauncher = onRequestDefaultLauncher,
                 onAppClick = { app ->
                     val isEmergency = app.category == AppCategory.EMERGENCY
                     val bypassForTier1Utility = !state.tier.gateUtilityApps && app.category == AppCategory.UTILITY
@@ -279,7 +319,7 @@ private fun NoemaLauncherRoot(
                             accuracyPercent = 100,
                             timestampMillis = System.currentTimeMillis()
                         )
-                        lastFeedback = "Field prediction logged (+1 AP · chain anchor satisfied)."
+                        lastFeedback = "Field cold-read logged (+1 AP · chain anchor satisfied)."
                         updateState(
                             state.copy(
                                 actionPoints = (state.actionPoints + 1).coerceAtMost(state.maxActionPoints),
@@ -296,6 +336,8 @@ private fun NoemaLauncherRoot(
             LauncherRoute.SETTINGS -> SettingsScreen(
                 currentTier = state.tier,
                 apps = installedApps,
+                isDefaultLauncher = isDefaultLauncher,
+                onSetDefaultLauncher = onRequestDefaultLauncher,
                 hasUsagePermission = usageMonitor.hasUsagePermission(),
                 onOpenUsageSettings = { usageMonitor.openUsageAccessSettings() },
                 onSelectTier = { tier ->

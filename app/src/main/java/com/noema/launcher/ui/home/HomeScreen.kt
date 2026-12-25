@@ -27,9 +27,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -74,6 +76,8 @@ fun HomeScreen(
     state: LauncherState,
     driftedApps: List<LauncherApp>,
     lastFeedback: String?,
+    isDefaultLauncher: Boolean,
+    onSetDefaultLauncher: () -> Unit,
     onAppClick: (LauncherApp) -> Unit,
     onCloseActiveSession: () -> Unit,
     onOpenFieldMode: () -> Unit,
@@ -81,15 +85,20 @@ fun HomeScreen(
     onDriftNow: () -> Unit
 ) {
     var commandQuery by remember { mutableStateOf("") }
+    var timeText by remember {
+        mutableStateOf(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            timeText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            kotlinx.coroutines.delay(15_000L)
+        }
+    }
 
     val topology = remember(state.sessionSeed) { LayoutMutationEngine.topologyFor(state.sessionSeed) }
     val columns = remember(state.sessionSeed) { LayoutMutationEngine.gridColumns(state.sessionSeed) }
     val navOnTop = remember(state.sessionSeed) { LayoutMutationEngine.navOnTop(state.sessionSeed) }
     val emergencyOnBottom = remember(state.sessionSeed) { LayoutMutationEngine.emergencyOnBottom(state.sessionSeed) }
-
-    val timeText = remember(state.sessionSeed) {
-        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-    }
     val emergencyApps = remember(driftedApps) {
         driftedApps.filter { it.category == AppCategory.EMERGENCY }
     }
@@ -182,12 +191,56 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(NoemaColors.Background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (navOnTop) {
             navStrip()
+        }
+
+        if (!isDefaultLauncher) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(NoemaColors.ObserveAmber.copy(alpha = 0.14f))
+                    .border(1.dp, NoemaColors.ObserveAmber, RoundedCornerShape(8.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "NOT DEFAULT HOME LAUNCHER",
+                    color = NoemaColors.ObserveAmber,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(
+                    text = "Pressing Home still returns to your old launcher. Set NOEMA as default so it stays active.",
+                    color = NoemaColors.TextPrimary,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                Button(
+                    onClick = onSetDefaultLauncher,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = NoemaColors.ObserveAmber,
+                        contentColor = NoemaColors.Background
+                    )
+                ) {
+                    Text(
+                        text = "SET NOEMA AS DEFAULT HOME",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    )
+                }
+            }
         }
 
         // Header HUD
